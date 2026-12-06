@@ -1,4 +1,8 @@
-// Jerald Bradley | RowScout | Week 3 Class Implementation
+/*
+ * Jerald Bradley | RowScout | Week 4 Database Implementation
+ *
+ * Flags repeated nonblank values using trimmed, case-sensitive comparison.
+ */
 namespace RowScout;
 
 public class UniqueValueRule : ValidationRule
