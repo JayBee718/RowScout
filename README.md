@@ -2,11 +2,11 @@
 
 **Jerald Bradley**  
 Advanced Object Oriented Programming in C#  
-**Phase 2 — SQLite Database Implementation**
+**Final Release — Phase 3**
 
 RowScout checks CSV exports for missing values, duplicate identifiers, and numbers outside configured bounds. Users create validation profiles for different datasets and view a terminal report identifying the records that need attention.
 
-## Phase 2 Features
+## Features
 
 - Save profiles and validation rules in a local SQLite database.
 - Create, list, rename, and delete profiles.
@@ -18,6 +18,13 @@ RowScout checks CSV exports for missing values, duplicate identifiers, and numbe
 - Automatically remove owned rules when deleting a profile.
 
 The Phase 1 in-memory repository remains in the source as an alternative implementation of IProfileRepository. The main program now starts the SQLite implementation.
+
+
+
+## Project Documents
+
+- [Final proposal and design](docs/Bradley_RowScout_Final_Proposal_and_Design.docx)
+- [Project summary and requirements mapping](docs/Bradley_RowScout_Project_Summary.docx)
 
 ## Requirements and Run Instructions
 
@@ -144,23 +151,50 @@ Checks verified profile CRUD, restart persistence, rule reconstruction and order
 
 Terminal checks exercised creating and configuring a profile, scanning all three sample files, restarting, renaming, replacing a rule, deleting, and restarting again.
 
-## Updating the GitHub Repository
+## Project Summary
 
-Copy the contents of this project folder into the existing RowScout repository folder, replacing files with the same names. Include SqliteProfileRepository.cs, the updated .csproj, all class files, this README, the Samples folder, and .gitignore.
+### Project Description
 
-The ignore file excludes build output and local database files. If a database was already tracked, remove it from tracking before committing.
+I created RowScout, a C# console application that checks CSV files before they are used for reporting, analysis or visualization. Users create validation profiles containing required-field, unique-value and numeric-range rules. The app reports each problem with its record number, column and explanation, and saves profiles and rules in SQLite for use in later sessions.
 
-Suggested commit message:
+### Project Tasks and Development Process
 
-~~~text
-Add SQLite persistence for RowScout Phase 2
-~~~
+I developed the project in stages, starting with the proposal and class design, then implementing the classes with session storage, and finally adding SQLite. The main tasks were designing the rule hierarchy, building the terminal menu, reading CSV records, implementing profile edits, connecting the repository interface to SQLite, and preparing documentation. Instructor feedback helped identify two design details that needed clarification, rule replacement and malformed CSV handling.
 
-Use **Phase-2** as the tag and **RowScout Phase 2 — SQLite Database Implementation** as the release title. Submit the release URL for the database implementation checkpoint.
+### What Went Well
 
-## References
+The shared ValidationRule contract made it possible to run three different checks through the same scanner. Keeping storage behind IProfileRepository also gave the project a clear way to move from the in-memory phase to persistent SQLite storage. The small sample CSVs made the results easy to verify. With the original location profile, the sample produces four issues across three records, while the clean sample produces no issues.
 
-- [Microsoft.Data.Sqlite package](https://www.nuget.org/packages/Microsoft.Data.Sqlite/8.0.22)
-- [Microsoft.Data.Sqlite overview](https://learn.microsoft.com/en-us/dotnet/standard/data/sqlite/)
-- [Parameterized commands](https://learn.microsoft.com/en-us/dotnet/standard/data/sqlite/parameters)
-- [SQLite transactions](https://learn.microsoft.com/en-us/dotnet/standard/data/sqlite/transactions)
+### Challenges and Improvements
+
+The first design mentioned replacing rules without defining a replacement method. Adding ReplaceRuleAt made that operation explicit. Malformed input also needed more detail, including missing columns, inconsistent field counts and incorrect quotation marks. The implementation now parses the entire file before validation and returns a readable error on structural failure. Another practical challenge was locating the database from the terminal. Program prints the absolute database path to make the saved file easier to find.
+
+### Skills Learned
+
+This project helped me connect abstraction, inheritance, polymorphism and composition in one application. I also practiced constructor injection, nullable identifiers, parameterized SQL, transactions, foreign keys and exception handling. Expanding the code comments helped me explain the purpose of the classes and how a user action reaches the database.
+
+### Testing and Results
+
+Phase 2 was built with .NET SDK 8.0.408 with zero warnings and zero errors. Checks covered profile CRUD, persistence after restarting, rule reconstruction and order, exact decimal bounds across regional settings, rule replacement, rollback of failed creates and updates, cascading deletion and database integrity. Terminal checks exercised the menu and all three sample files.
+
+### Current Scope and Future Improvements
+
+The current application provides three rule types and a terminal report. It reads records into memory before validating them and expects exact column names after trimming. Future improvements could include date validation, exporting the issue report and processing larger files in batches while retaining support for checks such as uniqueness.
+
+### Language and Technologies
+
+C#, .NET 8, Microsoft.Data.Sqlite 8.0.22, SQLite, TextFieldParser, LINQ and GitHub.
+
+### Requirements Mapping
+
+| Requirement | Design | Implementation |
+| --- | --- | --- |
+| Realistic terminal input and output | Console menu and CSV report | ConsoleApp.Run prompts for profiles and paths. CsvScanner.Scan returns the record count and issues. ValidationIssue.ToString formats each issue. |
+| In-code documentation | Class headers and logic comments | C# files identify the author, phase and class purpose. Comments explain validation, repository operations and transactions. |
+| Interface | Storage contract | IProfileRepository declares Create, Find, List, Update and Delete. Both repository classes implement it. |
+| Abstract class | Shared validation contract | ValidationRule has a protected constructor, a ColumnName property and abstract Evaluate method. |
+| Composition | Profile owns its rules | ValidationProfile maintains a private List<ValidationRule>, exposes a read-only view and provides controlled editing methods. |
+| Polymorphism | Different checks through one base type | CsvScanner calls rule.Evaluate(values) through ValidationRule. RequiredFieldRule, UniqueValueRule and NumericRangeRule provide their own overrides. |
+| Constructors | Initialize objects and dependencies | Rule constructors set columns and bounds. ConsoleApp receives a repository and scanner. SqliteProfileRepository receives a connection string. |
+| Access specifiers | Protect state and limit internal helpers | Private lists and connection fields protect state. Get-only properties protect rule settings. The base rule constructor is protected. Menu helpers are private. |
+| SQLite CRUD | Persistent profile and rule storage | SqliteProfileRepository.Create inserts, Find and List select, Update changes the name and replaces rules, and Delete removes profiles with cascading rule deletion. |
